@@ -33,7 +33,7 @@ public:
     /**
      * @brief Periodic heartbeat status log (e.g. every 5s).
      */
-    void logHeartbeat(SystemState state, bool bleConnected, uint32_t sensorErrors);
+    void logHeartbeat(SystemState state, const char* bleStateLabel, uint32_t sensorErrors);
 
     /**
      * @brief High-rate streaming debug telemetry (only active when debug mode is enabled).
@@ -43,8 +43,8 @@ public:
     /**
      * @brief Check for incoming serial commands:
      *        'd' = toggle debug stream, 'r' = recalibrate, 'm' = cycle mode,
-     *        'i' = toggle both inverts, 'x' = toggle invert X, 'y' = toggle invert Y.
-     * @return 1 for debug, 2 for recalib, 3 for mode switch, 4 for toggle both, 5 for invert X, 6 for invert Y, 0 for none.
+     *        'i' = toggle both inverts, 'x' = toggle invert X, 'y' = toggle invert Y,
+     *        'c' = clear all BLE bonds, 's' = print detailed BLE status.
      */
     uint8_t processSerialCommands();
 

@@ -24,13 +24,14 @@ void Diagnostics::printStartupBanner() {
     Serial.printf("   %s (v%s)\n", Config::Settings::FIRMWARE_NAME, Config::Settings::FIRMWARE_VERSION);
     Serial.println("   Target Board: ESP32-S3 Super Mini");
     Serial.println("=======================================================");
-    Serial.printf("MCU:           ESP32-S3 (Rev %d) @ %u MHz\n", ESP.getChipRevision(), ESP.getCpuFreqMHz());
+    Serial.printf("MCU:           ESP32-S3 (Rev %d) @ %u MHz | ResetReason: %d\n",
+                  ESP.getChipRevision(), ESP.getCpuFreqMHz(), static_cast<int>(esp_reset_reason()));
     Serial.printf("Flash Size:    %u KB\n", ESP.getFlashChipSize() / 1024);
     Serial.printf("Free Heap:     %u Bytes\n", ESP.getFreeHeap());
     Serial.printf("Pins:          SDA: GPIO%u | SCL: GPIO%u\n", Config::Pins::I2C_SDA, Config::Pins::I2C_SCL);
     Serial.printf("               Btn A: GPIO%u | Btn B: GPIO%u | Btn Mode: GPIO%u\n",
                   Config::Pins::BUTTON_A, Config::Pins::BUTTON_B, Config::Pins::BUTTON_MODE);
-    Serial.println("Commands:      'd' = debug stream | 'r' = calib | 'm' = switch mode | 'i' = invert both | 'x' = invert X | 'y' = invert Y");
+    Serial.println("Commands:      'd' = debug | 'r' = calib | 'm' = mode | 's' = BLE status | 'c' = clear BLE bonds | 'h' = help");
     Serial.println("=======================================================\n");
 }
 
@@ -146,7 +147,7 @@ void Diagnostics::printSensorError(uint32_t errorCount, const char* action) {
     Serial.printf("[SENSOR_ERROR] Error count: %u. Action: %s\n", errorCount, action);
 }
 
-void Diagnostics::logHeartbeat(SystemState state, bool bleConnected, uint32_t sensorErrors) {
+void Diagnostics::logHeartbeat(SystemState state, const char* bleStateLabel, uint32_t sensorErrors) {
     uint32_t now = millis();
     if ((now - _lastHeartbeatMs) >= Config::Settings::HEARTBEAT_INTERVAL_MS) {
         _lastHeartbeatMs = now;
@@ -157,7 +158,7 @@ void Diagnostics::logHeartbeat(SystemState state, bool bleConnected, uint32_t se
         Serial.printf("[HEARTBEAT] Up: %02u:%02u:%02u | State: %d | BLE: %s | I2C Errs: %u | FreeHeap: %u B\n",
                       hr, min % 60, sec % 60,
                       static_cast<int>(state),
-                      bleConnected ? "CONNECTED" : "ADVERTISING",
+                      bleStateLabel,
                       sensorErrors,
                       ESP.getFreeHeap());
     }
@@ -206,6 +207,10 @@ uint8_t Diagnostics::processSerialCommands() {
             return 11;
         } else if (ch == 'k' || ch == 'K') {
             return 12;
+        } else if (ch == 'c' || ch == 'C') {
+            return 14;
+        } else if (ch == 's' || ch == 'S') {
+            return 15;
         } else if (ch == 'h' || ch == 'H') {
             Serial.println("[CMD] Available commands:");
             Serial.println("  '1' - Force Mode 1: Presentation Remote (Arrow Keys)");
@@ -214,6 +219,8 @@ uint8_t Diagnostics::processSerialCommands() {
             Serial.println("  '4' - Force Mode 4: Wireless OTA Web Portal (Firmware Update)");
             Serial.println("  'o' - Enter Wireless OTA Mode");
             Serial.println("  'm' - Cycle operating mode (1 -> 2 -> 3 -> 1)");
+            Serial.println("  's' - Print detailed BLE connection & bond status");
+            Serial.println("  'c' - Clear ALL saved BLE bonds (fresh pairing reset)");
             Serial.println("  'a' - Test Left Mouse Click");
             Serial.println("  'b' - Test Right Mouse Click");
             Serial.println("  'k' - Test Reel/Presentation Key Action");

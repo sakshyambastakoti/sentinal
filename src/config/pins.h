@@ -25,8 +25,8 @@ namespace Pins {
     // =========================================================================
     // All buttons connect between the GPIO pin and GND.
     // Configured with internal pull-up (INPUT_PULLUP).
-    constexpr uint8_t BUTTON_A    = 5; // Right Header, Pin 3 (Left-Click / Next Slide / Next Reel)
-    constexpr uint8_t BUTTON_B    = 6; // Right Header, Pin 2 (Right-Click / Prev Slide / Prev Reel)
+    constexpr uint8_t BUTTON_A    = 6; // Right Header, Pin 2 (Left-Click / Next Slide / Next Reel)
+    constexpr uint8_t BUTTON_B    = 5; // Right Header, Pin 3 (Right-Click / Prev Slide / Prev Reel)
     constexpr uint8_t BUTTON_MODE = 7; // Right Header, Pin 1 (Dedicated Mode Switch Button)
 
     // =========================================================================

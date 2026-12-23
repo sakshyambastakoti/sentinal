@@ -21,31 +21,31 @@ Sentinal features 3 distinct operational modes with instant, non-blocking hardwa
   │                        SENTINAL MODES                           │
   ├───────────────────┬──────────────────────┬──────────────────────┤
   │ Mode 1 (1 Blink)  │   Mode 2 (2 Blinks)  │   Mode 3 (3 Blinks)  │
-  │     AIR MOUSE     │ PRESENTATION REMOTE  │    REEL SCROLLER     │
-  │  PC / Mac / Linux │  PowerPoint / Keynote│ Instagram / TikTok   │
+  │PRESENTATION REMOTE│      AIR MOUSE       │    REEL SCROLLER     │
+  │PowerPoint/Keynote │   PC / Mac / Linux   │  Instagram / TikTok  │
   └───────────────────┴──────────────────────┴──────────────────────┘
 ```
 
-### Mode 1: 6-Axis Gyro Air Mouse (1 LED Blink)
-- **High-Precision Cursor Motion:** Powered by a 100 Hz angular velocity pipeline (gyro rate, not unstable accelerometer gravity). Micro-tremor deadzone, first-order IIR smoothing ($\alpha = 0.45$), sub-pixel fractional accumulator, and velocity acceleration.
+### Mode 1: Presentation Remote (1 LED Blink — Boot Default)
+- Air mouse cursor movement is paused for steady hand delivery.
+- **Button A (Tap):** Next Slide (**`PAGE_DOWN`**, Left Click fallback).
+- **Button B (Tap):** Previous Slide (**`PAGE_UP`**, Wheel Up fallback).
+- **Button A (Hold ≥ 700 ms):** Start / Toggle Fullscreen Presentation (`F5`).
+- **Button B (Hold ≥ 700 ms):** Stationary Gyro Recalibration.
+
+### Mode 2: 6-Axis Gyro Air Mouse (2 LED Blinks)
+- **High-Precision Cursor Motion:** Powered by a 100 Hz angular velocity pipeline (gyro rate, not unstable accelerometer gravity). Micro-tremor deadzone, first-order IIR smoothing (α = 0.45), sub-pixel fractional accumulator, and velocity acceleration.
 - **Button A (Tap):** Left-Click.
 - **Button B (Tap):** Right-Click.
-- **Button A (Hold $\ge 700\text{ ms}$):** Freeze / Reposition Pointer (re-centering without moving on-screen cursor).
-- **Button B (Hold $\ge 700\text{ ms}$):** Stationary Zero-Rate Gyro Recalibration.
-
-### Mode 2: Presentation Remote (2 LED Blinks)
-- Air mouse cursor movement is paused for steady hand delivery.
-- **Button A (Tap):** Next Slide (Side **`RIGHT_ARROW`** key).
-- **Button B (Tap):** Previous Slide (Side **`LEFT_ARROW`** key).
-- **Button A (Hold $\ge 700\text{ ms}$):** Start / Toggle Fullscreen Presentation (`F5`).
-- **Button B (Hold $\ge 700\text{ ms}$):** Stationary Gyro Recalibration.
+- **Button A (Hold ≥ 700 ms):** Freeze / Reposition Pointer (re-centering without moving on-screen cursor).
+- **Button B (Hold ≥ 700 ms):** Stationary Zero-Rate Gyro Recalibration.
 
 ### Mode 3: Social Reel / Short Video Scroller (3 LED Blinks)
-- Pure keyboard shortcut navigation with **zero cursor movement or screen dragging**.
-- **Button A (Tap):** Next Video (**`DOWN_ARROW`**).
-- **Button B (Tap):** Previous Video (**`UP_ARROW`**).
-- **Button A (Hold $\ge 700\text{ ms}$):** Play / Pause Toggle (**`SPACE`**).
-- **Button B (Hold $\ge 700\text{ ms}$):** Stationary Gyro Recalibration.
+- Pure shortcut navigation with **zero cursor movement or screen dragging**.
+- **Button A (Tap):** Next Video (**`DOWN_ARROW`** + Wheel Down).
+- **Button B (Tap):** Previous Video (**`UP_ARROW`** + Wheel Up).
+- **Button A (Hold ≥ 700 ms):** Play / Pause Toggle (**`SPACE`**).
+- **Button B (Hold ≥ 700 ms):** Stationary Gyro Recalibration.
 
 ---
 
@@ -57,8 +57,8 @@ Engineered specifically for the **ESP32-S3FH4R2 Super Mini**:
                               ESP32-S3FH4R2 Super Mini
                                ┌─────────────────────┐
         Toy Laser (+) Wire <── │ [5V/VBUS]  [GPIO 7] │ <── Button Mode (Cycle Operating Modes)
-         Common Ground GND <── │ [  GND  ]  [GPIO 6] │ <── Button B (Right Click / Recalib / Prev)
-          MPU6050 VCC (3V) <── │ [  3V3  ]  [GPIO 5] │ <── Button A (Left Click / Pause / Next)
+         Common Ground GND <── │ [  GND  ]  [GPIO 6] │ <── Button A (Left Click / Pause / Next)
+          MPU6050 VCC (3V) <── │ [  3V3  ]  [GPIO 5] │ <── Button B (Right Click / Recalib / Prev)
          MPU6050 SDA (I2C) <── │ [GPIO 1 ]  [GPIO 4] │ ──> Mode LED (1x, 2x, 3x Mode Blinks)
          MPU6050 SCL (I2C) <── │ [GPIO 2 ]  [GPIO 3] │ ──> BLE Status LED (Blink=Searching, Solid=Connected)
         (Unused Expansion) <── │ [GPIO 8 ]  [GPIO 10]│ ──> Action LED (Lights while pressing button)
@@ -77,8 +77,8 @@ Engineered specifically for the **ESP32-S3FH4R2 Super Mini**:
 | **GPIO 1** | Left Header, Pin 4 | **MPU6050 SDA** | Hardware I2C SDA (100 kHz standard mode). |
 | **GPIO 2** | Left Header, Pin 5 | **MPU6050 SCL** | Hardware I2C SCL (100 kHz standard mode). |
 | **GPIO 7** | Right Header, Pin 1 | **Button Mode** | Active-LOW (`INPUT_PULLUP`). Tap to cycle mode, hold to reset. |
-| **GPIO 6** | Right Header, Pin 2 | **Button B** | Active-LOW (`INPUT_PULLUP`). Action B / Prev / Recalib. |
-| **GPIO 5** | Right Header, Pin 3 | **Button A** | Active-LOW (`INPUT_PULLUP`). Action A / Next / Pause. |
+| **GPIO 6** | Right Header, Pin 2 | **Button A** | Active-LOW (`INPUT_PULLUP`). Action A / Next / Pause. |
+| **GPIO 5** | Right Header, Pin 3 | **Button B** | Active-LOW (`INPUT_PULLUP`). Action B / Prev / Recalib. |
 | **GPIO 4** | Right Header, Pin 4 | **Mode LED Anode (+)** | 1x, 2x, 3x flashes on mode changes (via 220Ω to GND). |
 | **GPIO 3** | Right Header, Pin 5 | **Status LED Anode (+)** | Bluetooth status: 1 Hz blink = advertising, Solid ON = connected. |
 | **GPIO 10** | Right Header, Pin 6 | **Action LED Anode (+)** | Lights up during button presses and clicks. |

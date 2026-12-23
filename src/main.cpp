@@ -100,7 +100,7 @@ static void updateLEDs(uint32_t now) {
                          s_buttonManager.isButtonBPressed() ||
                          s_buttonManager.isButtonModePressed();
 
-    if (s_actionActive && (now >= s_actionLedUntilMs) && !physicalPress) {
+    if (s_actionActive && (static_cast<int32_t>(now - s_actionLedUntilMs) >= 0) && !physicalPress) {
         s_actionActive = false;
         digitalWrite(Config::Pins::ACTION_LED, LOW);
     } else if (physicalPress) {
@@ -141,8 +141,15 @@ static void updateLEDs(uint32_t now) {
         if (s_actionActive || physicalPress) {
             statusLedOn = true;
         }
+    } else if (!s_bleMouse.isEncrypted()) {
+        // Connected, completing BLE pairing / encryption handshake: fast blink (150ms)
+        if ((now - s_lastBleBlinkMs) >= 150) {
+            s_lastBleBlinkMs = now;
+            s_bleBlinkState = !s_bleBlinkState;
+        }
+        statusLedOn = s_bleBlinkState;
     } else {
-        // BLE Connected: Solid ON, with a crisp negative dip (brief OFF) on button clicks
+        // BLE Connected & Encrypted: Solid ON, with a crisp negative dip on button clicks
         statusLedOn = (s_actionActive || physicalPress) ? false : true;
     }
 
@@ -203,9 +210,12 @@ static void handleModeChange(Config::Settings::OperatingMode oldMode, Config::Se
     }
 
     if (newMode == Config::Settings::OperatingMode::OTA_UPDATE) {
+        // Suspend BLE before enabling Wi-Fi to eliminate 2.4 GHz radio contention
+        s_bleMouse.suspend();
         s_otaManager.begin();
     } else if (oldMode == Config::Settings::OperatingMode::OTA_UPDATE) {
         s_otaManager.stop();
+        s_bleMouse.resume();
     }
 }
 
@@ -318,8 +328,9 @@ void loop() {
     uint32_t now = millis();
 
     // -------------------------------------------------------------------------
-    // 0. Update Non-Blocking Mode Indicator LEDs
+    // 0. Service BLE State Machine, Watchdog, Non-Blocking Reports & LEDs
     // -------------------------------------------------------------------------
+    s_bleMouse.update(now);
     updateLEDs(now);
 
     // Handle OTA Web Portal client requests when in OTA Mode
@@ -372,6 +383,10 @@ void loop() {
         } else {
             s_bleMouse.reelNext();
         }
+    } else if (cmd == 14) {
+        s_bleMouse.clearAllBonds();
+    } else if (cmd == 15) {
+        s_bleMouse.printStatus();
     }
 
     // -------------------------------------------------------------------------
@@ -386,7 +401,7 @@ void loop() {
             case Input::ButtonEvent::BUTTON_A_SHORT_PRESS:
                 if (s_stateManager.getOperatingMode() == Config::Settings::OperatingMode::AIR_MOUSE) {
                     // Air Mouse: Left Click
-                    if (s_bleMouse.isConnected()) {
+                    if (s_bleMouse.isReady()) {
                         s_bleMouse.click(Connectivity::MOUSE_LEFT);
                     }
                 } else if (s_stateManager.getOperatingMode() == Config::Settings::OperatingMode::PRESENTATION) {
@@ -406,7 +421,7 @@ void loop() {
             case Input::ButtonEvent::BUTTON_B_SHORT_PRESS:
                 if (s_stateManager.getOperatingMode() == Config::Settings::OperatingMode::AIR_MOUSE) {
                     // Air Mouse: Right Click (instant on release)
-                    if (s_bleMouse.isConnected()) {
+                    if (s_bleMouse.isReady()) {
                         s_bleMouse.click(Connectivity::MOUSE_RIGHT);
                     }
                 } else if (s_stateManager.getOperatingMode() == Config::Settings::OperatingMode::PRESENTATION) {
@@ -432,13 +447,13 @@ void loop() {
                     }
                 } else if (s_stateManager.getOperatingMode() == Config::Settings::OperatingMode::PRESENTATION) {
                     // Presentation: Start / Resume Fullscreen Slideshow (F5)
-                    if (s_bleMouse.isConnected()) {
+                    if (s_bleMouse.isReady()) {
                         Serial.println("[ACTION] Presentation -> Start / Resume Slideshow (F5)");
                         s_bleMouse.sendKey(Connectivity::KeyCode::KEY_F5);
                     }
                 } else if (s_stateManager.getOperatingMode() == Config::Settings::OperatingMode::REEL_SCROLLER) {
                     // Reel Scroller: Play / Pause (Space)
-                    if (s_bleMouse.isConnected()) {
+                    if (s_bleMouse.isReady()) {
                         Serial.println("[ACTION] Reel Scroller -> Play/Pause Toggle (Space)");
                         s_bleMouse.sendKey(Connectivity::KeyCode::KEY_SPACE);
                     }
@@ -487,8 +502,8 @@ void loop() {
                 float gx = 0.0f, gy = 0.0f, gz = 0.0f;
                 s_imuCalibration.apply(sample, gx, gy, gz);
 
-                // If air mouse active and BLE connected, process motion
-                if (s_stateManager.canEmitMouseReports() && s_bleMouse.isConnected()) {
+                // If air mouse active and BLE link is encrypted/ready, process motion
+                if (s_stateManager.canEmitMouseReports() && s_bleMouse.isReady()) {
                     float dtSec = (now - s_lastMotionCalcMs) * 0.001f;
                     if (dtSec <= 0.0f || dtSec > 0.1f) dtSec = 0.01f; // Sanity clamp
                     s_lastMotionCalcMs = now;
@@ -533,5 +548,9 @@ void loop() {
     // -------------------------------------------------------------------------
     // 5. Periodic Diagnostic Heartbeat (Every 5 seconds)
     // -------------------------------------------------------------------------
-    s_diagnostics.logHeartbeat(s_stateManager.getState(), s_bleMouse.isConnected(), s_sensorErrorCount);
+    const char* bleLabel = s_bleMouse.isSuspended() ? "OTA_PAUSED" :
+                           (s_bleMouse.isReady() ? "CONNECTED+ENC" :
+                            (s_bleMouse.isConnected() ? "PAIRING" :
+                             (s_bleMouse.isAdvertising() ? "ADVERTISING" : "IDLE")));
+    s_diagnostics.logHeartbeat(s_stateManager.getState(), bleLabel, s_sensorErrorCount);
 }

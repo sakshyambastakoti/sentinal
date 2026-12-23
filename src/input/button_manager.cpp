@@ -23,17 +23,20 @@ void ButtonManager::init(uint8_t pinA, uint8_t pinB, uint8_t pinModeBtn) {
     pinMode(_btnB.pin, INPUT_PULLUP);
     pinMode(_btnMode.pin, INPUT_PULLUP);
 
-    _btnA.rawState = digitalRead(_btnA.pin);
-    _btnA.lastRawState = _btnA.rawState;
-    _btnA.isPressed = (_btnA.rawState == LOW);
+    bool aDown = (digitalRead(_btnA.pin) == LOW);
+    _btnA.rawState = aDown;
+    _btnA.lastRawState = aDown;
+    _btnA.isPressed = aDown;
 
-    _btnB.rawState = digitalRead(_btnB.pin);
-    _btnB.lastRawState = _btnB.rawState;
-    _btnB.isPressed = (_btnB.rawState == LOW);
+    bool bDown = (digitalRead(_btnB.pin) == LOW);
+    _btnB.rawState = bDown;
+    _btnB.lastRawState = bDown;
+    _btnB.isPressed = bDown;
 
-    _btnMode.rawState = digitalRead(_btnMode.pin);
-    _btnMode.lastRawState = _btnMode.rawState;
-    _btnMode.isPressed = (_btnMode.rawState == LOW);
+    bool mDown = (digitalRead(_btnMode.pin) == LOW);
+    _btnMode.rawState = mDown;
+    _btnMode.lastRawState = mDown;
+    _btnMode.isPressed = mDown;
 }
 
 void ButtonManager::updatePhysicalButton(ButtonState& btn, uint32_t now) {

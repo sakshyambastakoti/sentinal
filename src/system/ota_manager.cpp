@@ -4,6 +4,7 @@
  */
 
 #include "ota_manager.h"
+#include <esp_wifi.h>
 
 namespace System {
 
@@ -329,8 +330,9 @@ void OTAManager::begin() {
 
     Serial.println("\n[OTA] Initializing Wireless OTA Portal...");
 
-    // 1. Set Wi-Fi to Dual AP + Station mode
+    // 1. Set Wi-Fi to Dual AP + Station mode with coexistence-safe modem sleep
     WiFi.mode(WIFI_AP_STA);
+    esp_wifi_set_ps(WIFI_PS_MIN_MODEM);
 
     // 2. Start SoftAP
     _apStarted = WiFi.softAP(Config::Settings::OTA_AP_SSID, Config::Settings::OTA_AP_PASS);
@@ -364,7 +366,7 @@ void OTAManager::stop() {
     Serial.println("[OTA] Stopping OTA Server and disabling Wi-Fi radio...");
     _server.stop();
     MDNS.end();
-    WiFi.disconnect(true);
+    WiFi.disconnect(false);
     WiFi.softAPdisconnect(true);
     WiFi.mode(WIFI_OFF);
     _isActive = false;
@@ -384,12 +386,16 @@ void OTAManager::handleRoot() {
 
 void OTAManager::handleStatus() {
     bool staConnected = (WiFi.status() == WL_CONNECTED);
+    String safeSSID = staConnected ? WiFi.SSID() : "";
+    safeSSID.replace("\\", "\\\\");
+    safeSSID.replace("\"", "\\\"");
+
     String json = "{";
     json += "\"device\":\"ESP32-S3\",";
     json += "\"firmware\":\"" + String(Config::Settings::FIRMWARE_VERSION) + "\",";
     json += "\"ap_ip\":\"" + WiFi.softAPIP().toString() + "\",";
     json += "\"wifi_connected\":" + String(staConnected ? "true" : "false") + ",";
-    json += "\"ssid\":\"" + (staConnected ? WiFi.SSID() : "") + "\",";
+    json += "\"ssid\":\"" + safeSSID + "\",";
     json += "\"ip\":\"" + (staConnected ? WiFi.localIP().toString() : "") + "\"";
     json += "}";
     _server.send(200, "application/json", json);

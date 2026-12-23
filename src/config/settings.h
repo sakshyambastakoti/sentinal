@@ -38,11 +38,38 @@ namespace Settings {
     // =========================================================================
     // BLE HID Settings
     // =========================================================================
-    constexpr const char* BLE_DEVICE_NAME  = "Sentinal";
-    constexpr const char* BLE_MANUFACTURER = "Sentinal";
-    constexpr uint16_t    BLE_APPEARANCE   = 0x03C0; // Generic HID (0x03C0) - Required for Composite Mouse + Keyboard
-    constexpr uint8_t     BLE_BATTERY_LVL  = 100;
-    constexpr uint32_t    BLE_REPORT_INTERVAL_MS = 10;
+    constexpr const char* BLE_DEVICE_NAME              = "Sentinal";
+    constexpr const char* BLE_MANUFACTURER             = "Sentinal";
+    constexpr uint16_t    BLE_APPEARANCE               = 0x03C0; // Generic HID (Composite Mouse + Keyboard + Consumer)
+    constexpr uint8_t     BLE_HID_FLAGS                = 0x03;   // RemoteWake (0x01) | NormallyConnectable (0x02)
+    constexpr uint8_t     BLE_BATTERY_LVL              = 100;
+    constexpr uint16_t    BLE_PREFERRED_MTU            = 128;
+    constexpr int8_t      BLE_TX_POWER_DBM             = 6;      // Middle high-power tier: +6 dBm (range vs. Super Mini LDO stability)
+
+    // Advertising interval in 0.625 ms units (20 ms - 40 ms for fast discovery & reconnect)
+    constexpr uint16_t    BLE_ADV_MIN_INTERVAL         = 0x20;
+    constexpr uint16_t    BLE_ADV_MAX_INTERVAL         = 0x40;
+
+    // Preferred connection parameters (Apple iOS, macOS, Windows, Android, Linux compliant)
+    // Interval in 1.25 ms units (15 ms - 30 ms), supervision timeout in 10 ms units (4.0 s)
+    constexpr uint16_t    BLE_CONN_MIN_INTERVAL        = 12;
+    constexpr uint16_t    BLE_CONN_MAX_INTERVAL        = 24;
+    constexpr uint16_t    BLE_CONN_LATENCY             = 0;
+    constexpr uint16_t    BLE_CONN_SUPERVISION_TIMEOUT = 400;
+
+    // Connection state machine & self-healing timings
+    constexpr uint32_t    BLE_SECURITY_RETRY_DELAY_MS     = 2500; // Wait for central to finish discovery/pairing first
+    constexpr uint32_t    BLE_CONN_PARAMS_DELAY_MS        = 500;  // Wait after encryption before requesting conn params
+    constexpr uint32_t    BLE_DISCONNECT_RESTART_DELAY_MS = 250;  // Controller settle time before re-advertising
+    constexpr uint32_t    BLE_ADV_WATCHDOG_MS             = 2000; // Periodically verify advertising is active
+
+    // Non-blocking HID report pacing & durations
+    constexpr uint32_t    BLE_REPORT_INTERVAL_MS       = 15; // ~66 Hz max mouse reports (smooth, zero mbuf overflow)
+    constexpr uint16_t    BLE_CLICK_HOLD_MS            = 35;
+    constexpr uint16_t    BLE_SCROLL_HOLD_MS           = 20;
+    constexpr uint16_t    BLE_KEY_HOLD_MS              = 50;
+    constexpr uint16_t    BLE_KEY_GAP_MS               = 20;
+    constexpr uint16_t    BLE_CONSUMER_HOLD_MS         = 25;
 
     // =========================================================================
     // I2C Bus Settings

@@ -99,6 +99,7 @@ bool IMUDriver::init(uint8_t sdaPin, uint8_t sclPin, uint32_t frequency) {
         // Neither address responded; attempt bus recovery and scan
         recoverBus();
         Wire.begin(_sdaPin, _sclPin, _frequency);
+        Wire.setTimeOut(Config::Settings::I2C_TIMEOUT_MS);
         if (probeAddress(Config::Settings::MPU6050_ADDR_PRIMARY)) {
             _detectedAddress = Config::Settings::MPU6050_ADDR_PRIMARY;
         } else if (probeAddress(Config::Settings::MPU6050_ADDR_SECONDARY)) {
@@ -168,6 +169,7 @@ bool IMUDriver::readSensor(IMUData& data) {
         if (_consecutiveErrors >= 3) {
             recoverBus();
             Wire.begin(_sdaPin, _sclPin, _frequency);
+            Wire.setTimeOut(Config::Settings::I2C_TIMEOUT_MS);
         }
         return false;
     }
